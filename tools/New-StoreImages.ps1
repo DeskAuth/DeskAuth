@@ -76,6 +76,8 @@ finally {
 
 # Store listing screenshots: the website's screenshots on a 1920 x 1080 background (the Store needs at
 # least 1366 x 768)
+# The website's options screenshot shows "Check for updates", which the Store version doesn't have. Take the
+# options screenshots without it, and give their folder as -ScreenshotFolder.
 $screens = Join-Path $OutputFolder 'Listing'
 foreach ($theme in @(@{ Suffix = '' }, @{ Suffix = '-dark' })) {
     foreach ($name in 'main', 'add', 'options', 'hotkey', 'protection') {

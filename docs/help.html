@@ -49,10 +49,11 @@
       <h2 id="using">Using DeskAuth</h2>
       <ul>
         <li>Click <strong>Add</strong> to add an authenticator from a secret key, an <code>otpauth://</code> link, or a QR code image.</li>
-        <li>Double-click an authenticator, or select it and press Ctrl+C, to copy its code.</li>
+        <li>Double-click an authenticator, or select it and press Ctrl+C, to copy its code. To also minimize DeskAuth when you double-click, turn on <strong>Minimize after double-clicking to copy</strong> in the gear menu; the code is then shown in a small notification for 6 seconds.</li>
+        <li>To find an authenticator, type part of its name in the search box, which is ready to type in when you open DeskAuth. Use the up and down arrows to choose a match, Enter to copy its code, and Esc to clear the search from anywhere in the window. Press Ctrl+F to return to the search box.</li>
         <li>Authenticators that don't show their code automatically have a refresh button. Click it to show the code for 10 seconds.</li>
         <li>Right-click an authenticator to rename it, change its icon, set a password, assign a shortcut key, show its secret key, or delete it. Press F2 to rename and Delete to delete.</li>
-        <li>Drag authenticators to change their order.</li>
+        <li>Drag authenticators to change their order. Clear the search first.</li>
         <li>Click the gear button for options, protection, import and export.</li>
       </ul>
 
@@ -101,7 +102,8 @@
 
       <h2 id="shortcuts">Shortcut keys and the system tray</h2>
       <p>Right-click an authenticator and choose <strong>Shortcut key</strong> to assign a key combination such as Ctrl+Alt+G. It works from any program, and can type the code into the current window, copy it, or show it in a notification. If another program already uses the combination, DeskAuth tells you so you can choose another.</p>
-      <p>Turn on <strong>Use system tray icon</strong> in the gear menu to keep DeskAuth in the notification area. Closing or minimizing the window then hides it to the tray. Click the tray icon to show DeskAuth, or right-click it to copy any code. <strong>Start with Windows</strong> starts DeskAuth in the tray when you sign in.</p>
+      <p>Notifications fade out after 6 seconds, or click one to close it. If the code hasn't been copied yet, clicking copies it.</p>
+      <p>Turn on <strong>Use system tray icon</strong> in the gear menu to keep DeskAuth in the notification area. Closing or minimizing the window then hides it to the tray. Click the tray icon to show DeskAuth, or right-click it to copy any code, which is also shown in a small notification. <strong>Start with Windows</strong> starts DeskAuth in the tray when you sign in.</p>
 
       <h2 id="import-export">Import and export</h2>
       <p>DeskAuth imports and exports text files with one <code>otpauth://</code> link per line, the format used by most authenticator apps, for example:</p>

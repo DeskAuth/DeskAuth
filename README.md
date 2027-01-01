@@ -9,7 +9,7 @@ DeskAuth is based on [WinAuth](https://github.com/winauth/winauth) by Colin Mack
 <p align="center">
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/screenshots/main-dark.png">
-  <img src="docs/images/screenshots/main.png" width="420" alt="The DeskAuth window showing codes for GitHub, Amazon, Cloudflare, GitLab, Microsoft and Google">
+  <img src="docs/images/screenshots/main.png" width="420" alt="The DeskAuth window with a search box, showing codes for GitHub, Amazon, Cloudflare, GitLab, Microsoft and Google">
 </picture>
 </p>
 
@@ -20,6 +20,7 @@ DeskAuth is based on [WinAuth](https://github.com/winauth/winauth) by Colin Mack
 * Codes shown continuously with a countdown, or on demand
 * Your authenticators are encrypted with your password (PBKDF2-SHA256 and AES-256-GCM), and/or locked to this computer or Windows account
 * An extra password on individual authenticators
+* Search your authenticators by name
 * System-wide shortcut keys to type, copy or show a code
 * System tray icon with quick access to codes
 * Icons from a website (the icon your browser shows for it), an image address or an image file, and drag to reorder
@@ -45,6 +46,11 @@ DeskAuth is based on [WinAuth](https://github.com/winauth/winauth) by Colin Mack
 | <picture>   <source media="(prefers-color-scheme: dark)" srcset="docs/images/screenshots/icon-dark.png">   <img src="docs/images/screenshots/icon.png" width="400" alt="Getting an icon from github.com"> </picture> | <picture>   <source media="(prefers-color-scheme: dark)" srcset="docs/images/screenshots/secret-dark.png">   <img src="docs/images/screenshots/secret.png" width="340" alt="An authenticator's secret key and QR code"> </picture> |
 | Use the icon your browser shows for a website, an image address, or an image file. | Move an authenticator to your phone or another computer. |
 
+| Search | Options |
+|---|---|
+| <picture>   <source media="(prefers-color-scheme: dark)" srcset="docs/images/screenshots/search-dark.png">   <img src="docs/images/screenshots/search.png" width="380" alt="Searching for git shows only GitHub and GitLab"> </picture> | <picture>   <source media="(prefers-color-scheme: dark)" srcset="docs/images/screenshots/options-dark.png">   <img src="docs/images/screenshots/options.png" width="400" alt="The options menu"> </picture> |
+| Type part of a name to find an authenticator. | Choose how DeskAuth starts, sizes itself and gets out of your way. |
+
 ## Requirements
 
 * Windows 10 or 11
@@ -62,7 +68,8 @@ The Store version keeps its own copy of your authenticators, copied from the dow
 * Click **Add** and paste the secret key or `otpauth://` link from the website, or use a screenshot of its QR code.
 * Right-click an authenticator for more options, such as its icon, password, shortcut key or secret key.
 * Double-click an authenticator, or press Ctrl+C, to copy its code.
-* Click the gear button for program options, protection, import and export.
+* Type in the search box to find an authenticator by name, and press Enter to copy the code of the selected one. Esc clears the search.
+* Click the gear button for program options (such as minimizing DeskAuth when you double-click to copy), protection, import and export.
 
 Command line: `DeskAuth.exe [config file] [-min]`. `-min` starts in the tray (or minimized), and is used when DeskAuth starts with Windows.
 
