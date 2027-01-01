@@ -5,6 +5,8 @@
         Width="300"
         SizeToContent="Height"
         WindowStyle="None"
+        AllowsTransparency="True"
+        Background="{DynamicResource ApplicationBackgroundBrush}"
         ResizeMode="NoResize"
         ShowInTaskbar="False"
         ShowActivated="False"

@@ -211,6 +211,17 @@ public class ConfigTests
     }
 
     [Fact]
+    public void MinimizeOnCopyIsOffByDefaultAndRoundTrips()
+    {
+        // WinAuth files don't have the setting
+        var config = DeskAuthConfig.Load(Fixtures.PathOf("legacy-plain.xml"));
+        Assert.False(config.MinimizeOnCopy);
+
+        config.MinimizeOnCopy = true;
+        Assert.True(DeskAuthConfig.Parse(config.Serialize()).MinimizeOnCopy);
+    }
+
+    [Fact]
     public void RejectsYubiKeyProtection()
     {
         string xml = "<WinAuth version=\"3.6\"><data encrypted=\"a\">00</data></WinAuth>";

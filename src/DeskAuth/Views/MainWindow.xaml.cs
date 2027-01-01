@@ -9,6 +9,7 @@ using System.IO;
 using System.Text;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Data;
 using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Media;
@@ -33,6 +34,7 @@ public partial class MainWindow : Window
     private readonly TrayIcon _tray = new();
     private HotKeyManager? _hotKeys;
     private bool _exiting;
+    private bool _wasMinimized;
     private UpdateCheck.Release? _update;
 
     /// <summary>
@@ -54,8 +56,18 @@ public partial class MainWindow : Window
             AddItem(entry);
         }
         AuthenticatorList.ItemsSource = _items;
+        CollectionViewSource.GetDefaultView(_items).Filter = o => ((AuthenticatorItem)o).Entry.MatchesSearch(SearchBox.Text);
         _items.CollectionChanged += (_, _) => UpdateEmptyText();
         UpdateEmptyText();
+
+        IsVisibleChanged += (_, _) =>
+        {
+            if (IsVisible)
+            {
+                // opened, or reopened from the tray
+                StartNewSearch();
+            }
+        };
 
         _tray.Click += (_, _) => ToggleFromTray();
         _tray.ContextMenuRequested += (_, _) => ShowTrayMenu();
@@ -150,9 +162,18 @@ public partial class MainWindow : Window
     protected override void OnStateChanged(EventArgs e)
     {
         base.OnStateChanged(e);
-        if (WindowState == WindowState.Minimized && _config.UseTrayIcon)
+        if (WindowState == WindowState.Minimized)
         {
-            Hide();
+            _wasMinimized = true;
+            if (_config.UseTrayIcon)
+            {
+                Hide();
+            }
+        }
+        else if (_wasMinimized)
+        {
+            _wasMinimized = false;
+            StartNewSearch();
         }
     }
 
@@ -216,8 +237,12 @@ public partial class MainWindow : Window
 
     private void UpdateEmptyText()
     {
-        EmptyText.Visibility = _items.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
-        AuthenticatorList.Visibility = _items.Count == 0 ? Visibility.Collapsed : Visibility.Visible;
+        bool noItems = _items.Count == 0;
+        bool noMatches = !noItems && !_items.Any(i => i.Entry.MatchesSearch(SearchBox.Text));
+        EmptyText.Visibility = noItems ? Visibility.Visible : Visibility.Collapsed;
+        NoMatchesText.Visibility = noMatches ? Visibility.Visible : Visibility.Collapsed;
+        SearchPanel.Visibility = noItems ? Visibility.Collapsed : Visibility.Visible;
+        AuthenticatorList.Visibility = noItems || noMatches ? Visibility.Collapsed : Visibility.Visible;
     }
 
     /// <summary>
@@ -263,12 +288,27 @@ public partial class MainWindow : Window
         return code;
     }
 
-    private void CopyCode(AuthenticatorItem item, Window? owner)
+    /// <returns>the code, or null if it wasn't copied</returns>
+    private string? CopyCode(AuthenticatorItem item, Window? owner)
     {
         string? code = GetCode(item, owner);
         if (code != null && !SystemIntegration.CopyToClipboard(code))
         {
             ShowError("The clipboard is in use by another program. Try again.");
+            return null;
+        }
+        return code;
+    }
+
+    /// <summary>
+    /// Copy a code, then get out of the way and show it in a notification like the tray menu does
+    /// </summary>
+    private void CopyCodeAndMinimize(AuthenticatorItem item)
+    {
+        if (CopyCode(item, this) is string code)
+        {
+            WindowState = WindowState.Minimized;
+            ShowCodeNotification(item, code, copied: true);
         }
     }
 
@@ -291,7 +331,14 @@ public partial class MainWindow : Window
         if (e.OriginalSource is DependencyObject source && FindParent<Button>(source) == null
             && ItemFromElement(source) is AuthenticatorItem item)
         {
-            CopyCode(item, this);
+            if (_config.MinimizeOnCopy)
+            {
+                CopyCodeAndMinimize(item);
+            }
+            else
+            {
+                CopyCode(item, this);
+            }
         }
     }
 
@@ -316,6 +363,103 @@ public partial class MainWindow : Window
             Rename(item);
             e.Handled = true;
         }
+    }
+
+    #endregion
+
+    #region Search
+
+    private bool IsSearching => !string.IsNullOrWhiteSpace(SearchBox.Text);
+
+    protected override void OnPreviewKeyDown(KeyEventArgs e)
+    {
+        base.OnPreviewKeyDown(e);
+        if (e.Key == Key.F && Keyboard.Modifiers == ModifierKeys.Control)
+        {
+            SearchBox.Focus();
+            SearchBox.SelectAll();
+            e.Handled = true;
+        }
+    }
+
+    /// <summary>
+    /// Esc clears the search wherever the focus is. Not a preview event, so Esc in an open menu only closes the menu.
+    /// </summary>
+    protected override void OnKeyDown(KeyEventArgs e)
+    {
+        base.OnKeyDown(e);
+        if (!e.Handled && e.Key == Key.Escape)
+        {
+            SearchBox.Clear();
+            SearchBox.Focus();
+            e.Handled = true;
+        }
+    }
+
+    /// <summary>
+    /// Clear the search and make the box ready to type in, when the window is opened or restored
+    /// </summary>
+    private void StartNewSearch()
+    {
+        SearchBox.Clear();
+        SearchBox.Focus();
+        // restoring a minimized window moves the focus to the window itself, so set it again afterwards
+        Dispatcher.BeginInvoke(DispatcherPriority.Input, () => SearchBox.Focus());
+    }
+
+    private void SearchBox_TextChanged(object sender, TextChangedEventArgs e)
+    {
+        SearchHint.Visibility = SearchBox.Text.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
+        ApplySearch();
+        if (IsSearching)
+        {
+            // so Enter copies the first match
+            SelectIndex(0);
+        }
+    }
+
+    private void ApplySearch()
+    {
+        // not AuthenticatorList.Items.Refresh(), which doesn't run the filter again
+        CollectionViewSource.GetDefaultView(_items).Refresh();
+        UpdateEmptyText();
+    }
+
+    /// <summary>
+    /// Keys that act on the list while typing in the search box
+    /// </summary>
+    private void SearchBox_PreviewKeyDown(object sender, KeyEventArgs e)
+    {
+        switch (e.Key)
+        {
+            case Key.Down:
+                SelectIndex(AuthenticatorList.SelectedIndex + 1);
+                break;
+            case Key.Up:
+                SelectIndex(AuthenticatorList.SelectedIndex - 1);
+                break;
+            case Key.Enter:
+            // Ctrl+C still copies text selected in the search box
+            case Key.C when Keyboard.Modifiers == ModifierKeys.Control && SearchBox.SelectionLength == 0:
+                if (AuthenticatorList.SelectedItem is AuthenticatorItem item)
+                {
+                    CopyCode(item, this);
+                }
+                break;
+            default:
+                return;
+        }
+        e.Handled = true;
+    }
+
+    private void SelectIndex(int index)
+    {
+        if (AuthenticatorList.Items.Count == 0)
+        {
+            return;
+        }
+        AuthenticatorList.SelectedIndex = Math.Clamp(index, 0, AuthenticatorList.Items.Count - 1);
+        AuthenticatorList.ScrollIntoView(AuthenticatorList.SelectedItem);
     }
 
     #endregion
@@ -387,6 +531,7 @@ public partial class MainWindow : Window
         if (name != null)
         {
             item.Name = name;
+            ApplySearch();
             Save();
         }
     }
@@ -476,7 +621,8 @@ public partial class MainWindow : Window
     private void AuthenticatorList_PreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
     {
         _dragStart = e.GetPosition(AuthenticatorList);
-        _dragItem = e.OriginalSource is DependencyObject source && FindParent<Button>(source) == null
+        // no reordering while searching, as the authenticators in between are hidden
+        _dragItem = !IsSearching && e.OriginalSource is DependencyObject source && FindParent<Button>(source) == null
             ? ItemFromElement(source)
             : null;
     }
@@ -538,6 +684,8 @@ public partial class MainWindow : Window
     private void AddAuthenticators(IReadOnlyList<AuthenticatorEntry> entries)
     {
         bool first = _config.Authenticators.Count == 0;
+        // a search could hide the new authenticators
+        SearchBox.Clear();
         foreach (var entry in entries)
         {
             _config.Authenticators.Add(entry);
@@ -681,6 +829,11 @@ public partial class MainWindow : Window
         {
             _config.AutoSize = !_config.AutoSize;
             ApplySettings();
+            Save();
+        }));
+        menu.Items.Add(CheckItem("Minimize after double-clicking to copy", _config.MinimizeOnCopy, () =>
+        {
+            _config.MinimizeOnCopy = !_config.MinimizeOnCopy;
             Save();
         }));
         // available even when the file is read only, so checking can always be turned off. The Microsoft Store
@@ -952,8 +1105,13 @@ public partial class MainWindow : Window
         {
             SystemIntegration.CopyToClipboard(code);
         }
+        ShowCodeNotification(item, code, copy);
+    }
+
+    private static void ShowCodeNotification(AuthenticatorItem item, string code, bool copied)
+    {
         string display = code.Length > 5 ? code.Insert(code.Length / 2, " ") : code;
-        NotificationPopup.Show(item.Name, copy ? display + "  copied" : display, item.Icon, copy ? null : code);
+        NotificationPopup.Show(item.Name, copied ? display + "  copied" : display, item.Icon, copied ? null : code);
     }
 
     private void RegisterHotKeys(bool showErrors)

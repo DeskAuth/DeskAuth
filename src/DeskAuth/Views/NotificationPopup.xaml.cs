@@ -7,6 +7,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
+using System.Windows.Media.Animation;
 using System.Windows.Threading;
 using DeskAuth.Services;
 
@@ -17,6 +18,9 @@ namespace DeskAuth.Views;
 /// </summary>
 public partial class NotificationPopup : Window
 {
+    private static readonly TimeSpan ShowDuration = TimeSpan.FromSeconds(6);
+    private static readonly TimeSpan FadeDuration = TimeSpan.FromSeconds(1);
+
     private static NotificationPopup? _current;
 
     private readonly string? _copyText;
@@ -44,8 +48,21 @@ public partial class NotificationPopup : Window
         }
         HintText.Visibility = copyText == null && hint == null ? Visibility.Collapsed : Visibility.Visible;
 
-        var timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(10) };
-        timer.Tick += (_, _) => Close();
+        // normal priority, so other work can't hold up closing
+        var timer = new DispatcherTimer(DispatcherPriority.Normal) { Interval = ShowDuration };
+        timer.Tick += (_, _) =>
+        {
+            if (timer.Interval == ShowDuration)
+            {
+                // the next tick closes the window, rather than relying on the animation to finish
+                BeginAnimation(OpacityProperty, new DoubleAnimation(0, FadeDuration));
+                timer.Interval = FadeDuration;
+            }
+            else
+            {
+                Close();
+            }
+        };
         timer.Start();
         Closed += (_, _) => timer.Stop();
     }

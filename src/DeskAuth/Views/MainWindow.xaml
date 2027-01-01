@@ -16,6 +16,7 @@
     <Grid Margin="12,8,12,12">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
@@ -39,7 +40,14 @@
             </DockPanel>
         </Border>
 
-        <ListBox x:Name="AuthenticatorList" Grid.Row="1"
+        <Grid x:Name="SearchPanel" Grid.Row="1" Margin="0,0,0,8">
+            <TextBox x:Name="SearchBox" AutomationProperties.Name="Search authenticators"
+                     TextChanged="SearchBox_TextChanged" PreviewKeyDown="SearchBox_PreviewKeyDown" />
+            <TextBlock x:Name="SearchHint" Text="Search (Ctrl+F)" Margin="14,0,0,0" VerticalAlignment="Center"
+                       Opacity="0.6" IsHitTestVisible="False" />
+        </Grid>
+
+        <ListBox x:Name="AuthenticatorList" Grid.Row="2"
                  Background="Transparent"
                  BorderThickness="0"
                  HorizontalContentAlignment="Stretch"
@@ -119,10 +127,14 @@
             </ListBox.ItemTemplate>
         </ListBox>
 
-        <TextBlock x:Name="EmptyText" Grid.Row="1" TextWrapping="Wrap" TextAlignment="Center" VerticalAlignment="Center" Margin="24"
+        <TextBlock x:Name="EmptyText" Grid.Row="2" TextWrapping="Wrap" TextAlignment="Center" VerticalAlignment="Center" Margin="24"
                    Opacity="0.8" Text="Click Add to set up your first authenticator." />
 
-        <DockPanel Grid.Row="2" Margin="0,8,0,0">
+        <TextBlock x:Name="NoMatchesText" Grid.Row="2" TextWrapping="Wrap" TextAlignment="Center" VerticalAlignment="Center" Margin="24"
+                   Opacity="0.8" Visibility="Collapsed" Text="No authenticators match your search."
+                   AutomationProperties.LiveSetting="Polite" />
+
+        <DockPanel Grid.Row="3" Margin="0,8,0,0">
             <Button x:Name="AddButton" Content="Add" MinWidth="100" Click="AddButton_Click"
                     Style="{DynamicResource AccentButtonStyle}" />
             <Button x:Name="OptionsButton" DockPanel.Dock="Right" HorizontalAlignment="Right"

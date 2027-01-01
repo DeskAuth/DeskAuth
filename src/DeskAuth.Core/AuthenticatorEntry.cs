@@ -95,6 +95,13 @@ public sealed class AuthenticatorEntry
 
     public bool HasPassword => SecretProtection.HasFlag(ProtectionTypes.Password);
 
+    /// <summary>
+    /// Whether the name contains every word of a search, in any order and ignoring case and accents
+    /// </summary>
+    public bool MatchesSearch(string search) =>
+        search.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries).All(word =>
+            CultureInfo.CurrentCulture.CompareInfo.IndexOf(Name, word, CompareOptions.IgnoreCase | CompareOptions.IgnoreNonSpace) >= 0);
+
     public static AuthenticatorEntry CreateTotp(string name, byte[] secret, int digits = OtpGenerator.DefaultDigits,
         OtpAlgorithm algorithm = OtpAlgorithm.SHA1, int period = OtpGenerator.DefaultPeriod) =>
         new(AuthenticatorKind.Totp)
